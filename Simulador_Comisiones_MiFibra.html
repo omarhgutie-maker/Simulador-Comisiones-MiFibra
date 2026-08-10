@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Comisiones · Mi Fibra</title>
+<style>
+  :root{
+    --magenta:#E6007E;
+    --magenta-dark:#B4005F;
+    --ink:#1A1A2E;
+    --paper:#FAFAFC;
+    --line:#E4E1EA;
+    --muted:#6E6B7A;
+    --ok:#0E9F6E;
+    --quota:#9B9AA5;
+    --card:#FFFFFF;
+    --focus:#3B82F6;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    padding:28px 18px 60px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;}
+
+  header.top{margin-bottom:26px;}
+  .eyebrow{
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--magenta);font-weight:700;margin:0 0 6px;
+  }
+  h1{
+    font-size:clamp(24px,4vw,34px);
+    margin:0 0 6px;font-weight:800;letter-spacing:-.01em;
+  }
+  .sub{color:var(--muted);font-size:14.5px;margin:0;max-width:60ch;line-height:1.5;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    overflow:hidden;
+    margin-bottom:22px;
+    box-shadow:0 1px 2px rgba(20,10,30,.03);
+  }
+
+  table{width:100%;border-collapse:collapse;}
+  thead th{
+    background:var(--magenta);
+    color:#fff;
+    font-size:13px;
+    font-weight:700;
+    padding:14px 12px;
+    text-align:center;
+  }
+  thead th:first-child{text-align:left;padding-left:20px;}
+  tbody td{
+    padding:12px;
+    border-top:1px solid var(--line);
+    text-align:center;
+    font-size:14.5px;
+  }
+  tbody td:first-child{
+    text-align:left;
+    padding-left:20px;
+    font-weight:700;
+  }
+  tbody tr:hover{background:#FDF3F9;}
+  .base-val{color:var(--muted);}
+
+  input[type=number]{
+    width:78px;
+    padding:8px 6px;
+    text-align:center;
+    border:1.5px solid var(--line);
+    border-radius:8px;
+    font-size:14.5px;
+    font-family:inherit;
+    color:var(--ink);
+    background:#fff;
+    transition:border-color .15s ease;
+  }
+  input[type=number]:focus{
+    outline:none;
+    border-color:var(--focus);
+    box-shadow:0 0 0 3px rgba(59,130,246,.15);
+  }
+  input[type=number]::-webkit-inner-spin-button{opacity:1;}
+
+  .col-alta{color:var(--magenta-dark);font-weight:600;}
+  .col-porta{color:var(--magenta-dark);font-weight:600;}
+
+  .actions{display:flex;gap:10px;align-items:center;margin:18px 0 28px;flex-wrap:wrap;}
+  button.primary{
+    background:var(--magenta);
+    color:#fff;border:none;
+    padding:13px 26px;
+    border-radius:10px;
+    font-size:15px;font-weight:700;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  button.primary:hover{background:var(--magenta-dark);}
+  button.primary:active{transform:translateY(1px);}
+  button.primary:focus-visible{outline:3px solid var(--focus);outline-offset:2px;}
+
+  button.ghost{
+    background:transparent;
+    color:var(--muted);
+    border:1.5px solid var(--line);
+    padding:12px 20px;
+    border-radius:10px;
+    font-size:14.5px;font-weight:600;
+    cursor:pointer;
+  }
+  button.ghost:hover{border-color:var(--magenta);color:var(--magenta-dark);}
+  button.ghost:focus-visible{outline:3px solid var(--focus);outline-offset:2px;}
+
+  .note{font-size:13px;color:var(--muted);}
+
+  #resultado{display:none;}
+  #resultado.show{display:block;animation:fadein .25s ease;}
+  @media (prefers-reduced-motion: reduce){
+    #resultado.show{animation:none;}
+  }
+  @keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .quota-bar-wrap{padding:20px;}
+  .quota-label{
+    display:flex;justify-content:space-between;align-items:baseline;
+    margin-bottom:8px;font-size:13.5px;font-weight:700;
+  }
+  .quota-label span.small{font-weight:500;color:var(--muted);}
+  .quota-track{
+    height:14px;border-radius:8px;background:#EFEDF3;
+    overflow:hidden;display:flex;border:1px solid var(--line);
+  }
+  .quota-seg{height:100%;}
+  .quota-seg.filled{background:var(--quota);}
+  .quota-seg.paid{background:var(--ok);}
+  .quota-legend{display:flex;gap:18px;margin-top:10px;font-size:12.5px;color:var(--muted);}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+  .dot.quota{background:var(--quota);}
+  .dot.paid{background:var(--ok);}
+
+  .summary-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:1px;background:var(--line);border-top:1px solid var(--line);
+  }
+  .stat{background:#fff;padding:18px 20px;}
+  .stat .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+  .stat .value{font-size:22px;font-weight:800;}
+  .stat.highlight .value{color:var(--magenta);}
+  .stat.ok .value{color:var(--ok);}
+
+  .missing-msg{
+    padding:20px;
+    background:#FFF7ED;
+    border-top:1px solid var(--line);
+    color:#9A5B12;
+    font-size:14.5px;
+    font-weight:600;
+  }
+
+  h2.section-title{
+    font-size:14px;font-weight:700;color:var(--ink);
+    padding:16px 20px 6px;margin:0;
+  }
+
+  table.detail thead th{background:#F3F1F7;color:var(--ink);font-size:12.5px;}
+  table.detail tbody td{font-size:13.5px;padding:10px 12px;}
+  .badge{
+    display:inline-block;padding:3px 10px;border-radius:999px;
+    font-size:11.5px;font-weight:700;
+  }
+  .badge.quota{background:#EFEDF3;color:var(--quota);}
+  .badge.paid{background:#E4F7EF;color:var(--ok);}
+
+  footer.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:30px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <p class="eyebrow">Mi Fibra · Gestores Integrales de Campo</p>
+    <h1>Simulador de comisiones</h1>
+    <p class="sub">Ingresa las ventas del mes por plan y tipo. La cuota mínima son 10 ventas instaladas, y esas 10 se cubren automáticamente con las ventas de menor comisión individual — el resto comisiona.</p>
+  </header>
+
+  <div class="card">
+    <table id="tablaPlanes">
+      <thead>
+        <tr>
+          <th>Escala</th>
+          <th>Comisión Base</th>
+          <th>Alta Nueva <span style="font-weight:400;opacity:.85">(x0.75)</span></th>
+          <th>Portabilidad <span style="font-weight:400;opacity:.85">(x1.25)</span></th>
+        </tr>
+      </thead>
+      <tbody><!-- filled by JS --></tbody>
+    </table>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="btnCalcular">Calcular comisiones</button>
+    <button class="ghost" id="btnLimpiar">Limpiar</button>
+    <span class="note">Se comisiona al superar 10 ventas instaladas en el mes.</span>
+  </div>
+
+  <div id="resultado"></div>
+
+  <footer class="foot">Cuadro de comisiones vigente · valores en soles (S/.)</footer>
+</div>
+
+<script>
+const PLANES = [
+  { nombre:"500 Mbps",  base:50,  alta:37.50, porta:62.50  },
+  { nombre:"1500 Mbps", base:90,  alta:67.50, porta:112.50 },
+  { nombre:"2500 Mbps", base:100, alta:75.00, porta:125.00 },
+  { nombre:"5000 Mbps", base:150, alta:112.50,porta:187.50 },
+];
+const CUOTA_MINIMA = 10;
+
+function fmt(n){
+  return "S/. " + n.toLocaleString("es-PE", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function buildTable(){
+  const tbody = document.querySelector("#tablaPlanes tbody");
+  tbody.innerHTML = PLANES.map((p, i) => `
+    <tr>
+      <td>${p.nombre}</td>
+      <td class="base-val">${fmt(p.base)}</td>
+      <td class="col-alta">
+        <input type="number" min="0" step="1" value="0" id="alta-${i}" aria-label="Altas nuevas ${p.nombre}">
+      </td>
+      <td class="col-porta">
+        <input type="number" min="0" step="1" value="0" id="porta-${i}" aria-label="Portabilidades ${p.nombre}">
+      </td>
+    </tr>
+  `).join("");
+}
+
+function calcular(){
+  // 1. Construir grupos (plan + tipo) con cantidad y comisión unitaria
+  let grupos = [];
+  PLANES.forEach((p, i) => {
+    const qAlta = Math.max(0, parseInt(document.getElementById(`alta-${i}`).value) || 0);
+    const qPorta = Math.max(0, parseInt(document.getElementById(`porta-${i}`).value) || 0);
+    if (qAlta > 0) grupos.push({ plan:p.nombre, tipo:"Alta Nueva", comision:p.alta, cantidad:qAlta });
+    if (qPorta > 0) grupos.push({ plan:p.nombre, tipo:"Portabilidad", comision:p.porta, cantidad:qPorta });
+  });
+
+  const totalVentas = grupos.reduce((s,g) => s + g.cantidad, 0);
+
+  // 2. Ordenar ascendente por comisión unitaria (las más baratas cubren la cuota primero)
+  grupos.sort((a,b) => a.comision - b.comision);
+
+  // 3. Repartir cuota de 10 entre los grupos, empezando por el de menor comisión
+  let restanteCuota = CUOTA_MINIMA;
+  let totalComision = 0;
+  const detalle = grupos.map(g => {
+    const enCuota = Math.min(g.cantidad, restanteCuota);
+    restanteCuota -= enCuota;
+    const comisiona = g.cantidad - enCuota;
+    const ganado = comisiona * g.comision;
+    totalComision += ganado;
+    return { ...g, enCuota, comisiona, ganado };
+  });
+
+  render(totalVentas, detalle, totalComision);
+}
+
+function render(totalVentas, detalle, totalComision){
+  const box = document.getElementById("resultado");
+  const cubiertos = Math.min(totalVentas, CUOTA_MINIMA);
+  const faltan = Math.max(0, CUOTA_MINIMA - totalVentas);
+  const ventasQueComisionan = detalle.reduce((s,d) => s + d.comisiona, 0);
+  const pctCuota = Math.round((cubiertos / CUOTA_MINIMA) * 100);
+
+  let html = `
+    <div class="card">
+      <div class="quota-bar-wrap">
+        <div class="quota-label">
+          <span>Avance de cuota mínima</span>
+          <span class="small">${cubiertos} / ${CUOTA_MINIMA} ventas</span>
+        </div>
+        <div class="quota-track">
+          <div class="quota-seg filled" style="width:${pctCuota}%"></div>
+        </div>
+        <div class="quota-legend">
+          <span><i class="dot quota"></i>Cubre cuota (no comisiona)</span>
+          <span><i class="dot paid"></i>Comisiona</span>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat">
+          <div class="label">Ventas totales</div>
+          <div class="value">${totalVentas}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Cubren la cuota</div>
+          <div class="value">${cubiertos}</div>
+        </div>
+        <div class="stat highlight">
+          <div class="label">Ventas que comisionan</div>
+          <div class="value">${ventasQueComisionan}</div>
+        </div>
+        <div class="stat ok">
+          <div class="label">Comisión total</div>
+          <div class="value">${fmt(totalComision)}</div>
+        </div>
+      </div>
+  `;
+
+  if (faltan > 0){
+    html += `<div class="missing-msg">Faltan ${faltan} venta${faltan===1?"":"s"} instalada${faltan===1?"":"s"} para llegar a la cuota mínima de ${CUOTA_MINIMA}. Aún no se genera comisión este mes.</div>`;
+  }
+
+  if (detalle.length > 0){
+    html += `
+      <h2 class="section-title">Detalle por plan y tipo de venta</h2>
+      <table class="detail">
+        <thead>
+          <tr>
+            <th style="text-align:left;padding-left:20px;">Plan</th>
+            <th>Tipo</th>
+            <th>Comisión unitaria</th>
+            <th>Cantidad</th>
+            <th>Cubre cuota</th>
+            <th>Comisiona</th>
+            <th>Comisión ganada</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${detalle.map(d => `
+            <tr>
+              <td style="text-align:left;padding-left:20px;font-weight:700;">${d.plan}</td>
+              <td>${d.tipo}</td>
+              <td>${fmt(d.comision)}</td>
+              <td>${d.cantidad}</td>
+              <td>${d.enCuota > 0 ? `<span class="badge quota">${d.enCuota}</span>` : "—"}</td>
+              <td>${d.comisiona > 0 ? `<span class="badge paid">${d.comisiona}</span>` : "—"}</td>
+              <td style="font-weight:700;${d.ganado>0?'color:var(--ok);':''}">${d.ganado > 0 ? fmt(d.ganado) : "—"}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  html += `</div>`;
+  box.innerHTML = html;
+  box.classList.add("show");
+}
+
+function limpiar(){
+  PLANES.forEach((_, i) => {
+    document.getElementById(`alta-${i}`).value = 0;
+    document.getElementById(`porta-${i}`).value = 0;
+  });
+  const box = document.getElementById("resultado");
+  box.classList.remove("show");
+  box.innerHTML = "";
+}
+
+buildTable();
+document.getElementById("btnCalcular").addEventListener("click", calcular);
+document.getElementById("btnLimpiar").addEventListener("click", limpiar);
+</script>
+</body>
+</html>
